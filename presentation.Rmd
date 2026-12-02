@@ -83,14 +83,23 @@ In this project, we use the Hotel Booking Demand dataset to explore the factors 
 ]
 
 .pull-right[
-<img src="img/part1.2.jpg" width="100%">
+<img src="img/part1.2.jpg" width="75%">
 ]
 
 ---
 
 # Part 1: Monthly Arrival Trends
+.pull-left[
+<img src="img/part1.3.jpg" width: 50%>
+]
 
-<img src="img/part1.3.jpg" width: 100%>
+.pull-right[
+Conclusion:
+
+1.August was a peak month for both charts.There were 8,638 non-canceled reservations in August, and the canceled reservation chart also reaches its peak in that month.
+
+2.In both charts, counts generally rise towards summer and fall again towards the later months, although there are some monthly fluctuations.
+]
 
 ---
 
