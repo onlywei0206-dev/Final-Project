@@ -98,7 +98,6 @@ monthly_reservations <- hotel_data %>%
 
 monthly_reservations
 ```
-```
 
 
 ```{r}
@@ -172,6 +171,58 @@ geom_text(
   )
 ```
 
+```{r}
+cancellation_data <- guest_data %>%
+  filter(is_canceled %in% c(0, 1)) %>%
+  mutate(
+    guest_type = if_else(
+      children > 0 | babies > 0,
+      "With children or babies",
+      "Adults only"
+    )
+  )
+
+cancellation_rates <- cancellation_data %>%
+  group_by(hotel, guest_type) %>%
+  summarise(
+    bookings = n(),
+    cancelled = sum(is_canceled),
+    rate = cancelled / bookings,
+    .groups = "drop"
+  )
+
+cancellation_plot <- ggplot(
+  cancellation_rates,
+  aes(x = hotel, y = rate, fill = guest_type)
+) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  geom_text(
+    aes(label = scales::percent(rate, accuracy = 0.1)),
+    position = position_dodge(width = 0.8),
+    vjust = -0.5
+  ) +
+  scale_y_continuous(
+    labels = scales::label_percent(),
+    limits = c(0, 0.5)
+  ) +
+  labs(x = NULL, y = "Cancellation rate", fill = NULL) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+
+cancellation_plot
+
+ggsave("img/yao-cancellation.png", cancellation_plot,
+       width = 7, height = 4, dpi = 200)
+
+cancellation_model <- glm(
+  is_canceled ~ hotel * guest_type +
+    factor(arrival_date_month) + factor(arrival_date_year),
+  data = cancellation_data,
+  family = binomial()
+)
+
+summary(cancellation_model)
+```
 
 ```{r}
 #4.WEI-customer requests
