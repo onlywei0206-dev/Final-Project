@@ -264,10 +264,150 @@ labs(
         colour = "Year"
 )
 ```
+```{r}
+#Conculsion--Zhu
+regression_data <- hotel_data %>%
+  mutate(
+    month_number = match(
+      as.character(arrival_date_month),
+      month.name
+    ),
 
-```{r load-data}
+    arrival_date = as.Date(
+      sprintf(
+        "%04d-%02d-%02d",
+        arrival_date_year,
+        month_number,
+        arrival_date_day_of_month
+      )
+    ),
+
+    family_booking = if_else(
+      coalesce(children, 0) +
+        coalesce(babies, 0) > 0,
+      1, 0
+    ),
+
+    parking_requested = if_else(
+      coalesce(required_car_parking_spaces, 0) > 0,
+      1, 0
+    )
+  ) %>%
+  filter(!is.na(arrival_date)) %>%
+  group_by(
+    hotel,
+    arrival_date,
+    arrival_date_year,
+    arrival_date_month
+  ) %>%
+  summarise(
+    daily_bookings = n(),
+
+    avg_adr = mean(
+      adr[!is.na(adr) & adr > 0]
+    ),
+
+    family_share = mean(family_booking),
+
+    parking_share = mean(parking_requested),
+
+    .groups = "drop"
+  ) %>%
+  filter(is.finite(avg_adr)) %>%
+  mutate(
+    month = factor(
+      arrival_date_month,
+      levels = month.name
+    ),
+
+    year = factor(arrival_date_year),
+
+    weekday = factor(weekdays(arrival_date))
+  )
+
+booking_model <- lm(
+  daily_bookings ~ hotel +
+    month +
+    year +
+    weekday +
+    avg_adr +
+    family_share +
+    parking_share,
+  data = regression_data
+)
+
+summary(booking_model)
+
+coef(summary(booking_model))
+
+confint(booking_model)
+
+regression_data$predicted_bookings <-
+  fitted(booking_model)
+
+ggplot(
+  regression_data,
+  aes(
+    x = daily_bookings,
+    y = predicted_bookings
+  )
+) +
+  geom_point(
+    alpha = 0.4,
+    colour = "steelblue"
+  ) +
+  geom_abline(
+    intercept = 0,
+    slope = 1,
+    linetype = "dashed",
+    colour = "red"
+  ) +
+  labs(
+    title = "Figure6: Actual vs Predicted Daily Hotel Bookings",
+    x = "Actual daily bookings",
+    y = "Predicted daily bookings"
+  ) +
+  theme_minimal()
+
+summary(booking_model)
+
+summary(booking_model)$r.squared
+
+summary(booking_model)$adj.r.squared
+
+is.ordered(regression_data$month)
+
+contrasts(regression_data$month)
+```
+```{r}
+regression_data$month <- factor(
+  regression_data$month,
+  levels = month.name,
+  ordered = FALSE
+)
+
+contrasts(regression_data$month) <- contr.treatment(
+  12,
+  base = 1
+)
+
+booking_model <- lm(
+  daily_bookings ~ hotel +
+    month +
+    year +
+    weekday +
+    avg_adr +
+    family_share +
+    parking_share,
+  data = regression_data
+)
+
+summary(booking_model)
+```
+
+
+```{r load--data}
 # load your data 
-
 
 
 
