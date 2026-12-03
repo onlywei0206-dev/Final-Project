@@ -146,8 +146,6 @@ monthly_reservations <- hotel_data %>%
 monthly_reservations
 ```
 
--3.1 Seasonal Booking Patterns
-
 In this part, we investigate how hotel reservations change across different arrival months. We separate the reservations into cancelled and non-cancelled bookings to compare their monthly patterns. Two bar charts are used to show the number of reservations in each month.
 
 As shown in Figure 1, the number of cancelled reservations is highest in August, with over 5,000 bookings. April, May and July also have relatively high numbers of cancellations. In comparison, January and November have fewer cancelled reservations.
