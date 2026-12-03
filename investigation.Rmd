@@ -74,7 +74,7 @@ hotel_data %>%
   ggplot(aes(x = arrival_date_month)) +
   geom_bar(fill = "tomato") +
   labs(
-    title = "Cancelled Reservations by Arrival Month",
+    title = "Figure1: Cancelled Reservations by Arrival Month",
     x = "Arrival month",
     y = "Number of cancelled reservations"
   ) +
@@ -85,7 +85,7 @@ hotel_data %>%
   ggplot(aes(x = arrival_date_month)) +
   geom_bar(fill = "steelblue") +
   labs(
-    title = "Non-cancelled Reservations by Arrival Month",
+    title = "Figure2: Non-cancelled Reservations by Arrival Month",
     x = "Arrival month",
     y = "Number of reservations"
   ) +
@@ -107,15 +107,24 @@ hotel_clean <- hotel_data %>%
 ggplot(hotel_clean, aes(x = adr)) +
 geom_histogram(
 	binwidth = 30,
-	boundary = 0
-) +
+	boundary = 0,
+	fill = "skyblue",
+	color = "white"
+)+
 xlim(0,400) +
 facet_wrap(~hotel) +
 labs(
-	title = "Figure2:Distribution of ADR in City Hotels and Resort Hotels", 
+	title = "Figure3: Distribution of ADR in City Hotels and Resort Hotels", 
 	x = "ADR", 
 	y = "reservation frequency"
-)
+)+ 
+  geom_text(
+    stat = "bin",
+    aes(label = after_stat(count)),
+    binwidth = 30,
+    vjust = -0.5,
+    size = 3
+  )
 ```
 
 
@@ -162,16 +171,13 @@ geom_text(
   size = 3
 ) +
   labs(
-    title = "Figure3:Guest Composition by Hotel Type",
+    title = "Figure4: Guest Composition by Hotel Type",
     fill = "Guest Group"
   ) +
   theme_void() +
   theme(
     plot.title = element_text(hjust = 0.5)
   )
-```
-
-```{r}
 cancellation_data <- guest_data %>%
   filter(is_canceled %in% c(0, 1)) %>%
   mutate(
@@ -205,7 +211,7 @@ cancellation_plot <- ggplot(
     labels = scales::label_percent(),
     limits = c(0, 0.5)
   ) +
-  labs(x = NULL, y = "Cancellation rate", fill = NULL) +
+  labs(x = NULL, y = "Cancellation rate", title = "Figure5: Cancellation Rates by Guest Type and Hotel Type", fill = NULL) +
   theme_minimal() +
   theme(legend.position = "bottom")
 
@@ -224,6 +230,7 @@ cancellation_model <- glm(
 summary(cancellation_model)
 ```
 
+
 ```{r}
 #4.WEI-customer requests
 hotel_bookings <- read_csv("data/hotel_booking.csv") 
@@ -236,7 +243,7 @@ ggplot(parking_by_hotel, aes(x = hotel,
                y = total_parking)) +
 geom_col() +
 labs(
-        title = "Figure4:Total Car Parking Spaces Required by Hotel Type",
+        title = "Figure6: Total Car Parking Spaces Required by Hotel Type",
         x = "Hotel Type",
         y = "Total Parking Spaces"
 )
@@ -258,7 +265,7 @@ ggplot(parking_by_month, aes(x = arrival_date_month,
 geom_line() +
 geom_point() +
 labs(
-        title = "Figure5:Monthly Car Parking Demand from 2015 to 2017",
+        title = "Figure7: Monthly Car Parking Demand from 2015 to 2017",
         x = "Month",
         y = "Total Parking Spaces",
         colour = "Year"
