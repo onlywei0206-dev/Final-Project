@@ -121,7 +121,7 @@ hotel_data %>%
   ggplot(aes(x = arrival_date_month)) +
   geom_bar(fill = "tomato") +
   labs(
-    title = "Cancelled Reservations by Arrival Month",
+    title = "Figure1: Cancelled Reservations by Arrival Month",
     x = "Arrival month",
     y = "Number of cancelled reservations"
   ) +
@@ -132,7 +132,7 @@ hotel_data %>%
   ggplot(aes(x = arrival_date_month)) +
   geom_bar(fill = "steelblue") +
   labs(
-    title = "Non-cancelled Reservations by Arrival Month",
+    title = "Figure2: Non-cancelled Reservations by Arrival Month",
     x = "Arrival month",
     y = "Number of reservations"
   ) +
@@ -146,31 +146,29 @@ monthly_reservations <- hotel_data %>%
 monthly_reservations
 ```
 
-In this part, we look at how the number of hotel reservations changes in different months. We use a bar chart to show the number of reservations in each month.
+-3.1 Seasonal Booking Patterns
 
-As shown in the Figure 1, August has the highest number of reservations, with around 13,800 bookings. January has the lowest number, with around 5,900 bookings. The number of reservations generally increases from January to May. It drops slightly in June, but increases again in July and August. After August, the number of bookings starts to decrease. November and December have much fewer reservations than the summer months.
+In this part, we investigate how hotel reservations change across different arrival months. We separate the reservations into cancelled and non-cancelled bookings to compare their monthly patterns. Two bar charts are used to show the number of reservations in each month.
 
-From the chart, we can see that more people book hotels during the summer, especially in August. In comparison, there are fewer bookings during the winter months. This may be because more people choose to travel during the summer holidays.
+As shown in Figure 1, the number of cancelled reservations is highest in August, with over 5,000 bookings. April, May and July also have relatively high numbers of cancellations. In comparison, January and November have fewer cancelled reservations.
+
+Figure 2 shows that non-cancelled reservations also reach their highest level in August, with around 8,600 bookings. January has the lowest number, with around 4,100 bookings. The number of non-cancelled reservations generally increases towards the summer months and decreases after August.
+
+Overall, both cancelled and non-cancelled reservations show similar seasonal patterns, with higher booking numbers during the summer and lower numbers during the winter. This suggests that hotel booking activity is strongly associated with arrival season. However, the number of cancellations alone does not represent the cancellation rate, as the total number of bookings also varies between months.
 
 -3.2 Room Price Distribution
 ```{r, echo=FALSE}
 hotel_clean <- hotel_data %>%
 	filter(adr > 0)
 ggplot(hotel_clean, aes(x = adr)) +
-geom_histogram(fill = "skyblue",
-               color = "white",
-               binwidth = 30,
-	             boundary = 0)+
-stat_bin(binwidth = 30, 
-           boundary = 0, 
-           geom = "text", 
-           aes(label = after_stat(count)), 
-           vjust = -0.5, 
-           size = 3) +
+geom_histogram(
+	binwidth = 30,
+	boundary = 0
+) +
 xlim(0,400) +
 facet_wrap(~hotel) +
 labs(
-	title = "Figure2:Distribution of ADR in City Hotels and Resort Hotels", 
+	title = "Figure3: Distribution of ADR in City Hotels and Resort Hotels", 
 	x = "ADR", 
 	y = "reservation frequency"
 )
@@ -178,11 +176,11 @@ labs(
 
 In this part, we look at the relationship between ADR and the number of reservations for City Hotels and Resort Hotels. We use histograms to compare the distribution of ADR in the two types of hotels.
 
-As shown in Figure 2, most City Hotel reservations have an ADR between around £60 and £150. The highest frequency is found between £60 and £90. For Resort Hotels, most reservations have a lower ADR, mainly between around £30 and £100. The number of reservations generally decreases as ADR increases in both types of hotels.
+As shown in Figure 3, most City Hotel reservations have an ADR between around £60 and £150. The highest frequency is found between £60 and £90. For Resort Hotels, most reservations have a lower ADR, mainly between around £30 and £100. The number of reservations generally decreases as ADR increases in both types of hotels.
 
 Overall, the chart shows that City Hotels tend to have higher ADR values than Resort Hotels. This suggests that the two types of hotels have different room price ranges and booking patterns.
 
--3.3 Guest Composition
+-3.3 Guest Composition and Cancellation Rates
 ```{r, echo=FALSE}
 hotel_data <- read_csv("data/hotel_booking.csv",
                        show_col_types = FALSE)
@@ -225,20 +223,72 @@ geom_text(
   size = 3
 ) +
   labs(
-    title = "Figure3:Guest Composition by Hotel Type",
+    title = "Figure4: Guest Composition by Hotel Type",
     fill = "Guest Group"
   ) +
   theme_void() +
   theme(
     plot.title = element_text(hjust = 0.5)
   )
+cancellation_data <- guest_data %>%
+  filter(is_canceled %in% c(0, 1)) %>%
+  mutate(
+    guest_type = if_else(
+      children > 0 | babies > 0,
+      "With children or babies",
+      "Adults only"
+    )
+  )
+
+cancellation_rates <- cancellation_data %>%
+  group_by(hotel, guest_type) %>%
+  summarise(
+    bookings = n(),
+    cancelled = sum(is_canceled),
+    rate = cancelled / bookings,
+    .groups = "drop"
+  )
+
+cancellation_plot <- ggplot(
+  cancellation_rates,
+  aes(x = hotel, y = rate, fill = guest_type)
+) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  geom_text(
+    aes(label = scales::percent(rate, accuracy = 0.1)),
+    position = position_dodge(width = 0.8),
+    vjust = -0.5
+  ) +
+  scale_y_continuous(
+    labels = scales::label_percent(),
+    limits = c(0, 0.5)
+  ) +
+  labs(x = NULL, y = "Cancellation rate", title = "Figure5: Cancellation Rates by Guest Type and Hotel Type", fill = NULL) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+
+cancellation_plot
+
+ggsave("img/yao-cancellation.png", cancellation_plot,
+       width = 7, height = 4, dpi = 200)
+
+cancellation_model <- glm(
+  is_canceled ~ hotel * guest_type +
+    factor(arrival_date_month) + factor(arrival_date_year),
+  data = cancellation_data,
+  family = binomial()
+)
+
+summary(cancellation_model)
 ```
 
-In this part, we compare the different guest groups in City Hotels and Resort Hotels. We divide the guests into four groups based on the numbers of adults, children and babies. Pie charts are used to show the percentage of each group.
+In this part, we compare guest composition between City Hotels and Resort Hotels. We divide bookings into four groups based on the numbers of adults, children and babies. We use pie charts to show the percentage of each group.
 
-As shown in Figure 3, adults only is the largest group in both types of hotels. It makes up 93.2% of City Hotel bookings and 90.2% of Resort Hotel bookings. The percentage of guests with children only is higher in Resort Hotels (8.4%) than in City Hotels (6.4%).
+As shown in Figure 4, adults only is the largest group in both types of hotels. It accounts for 93.2% of City Hotel bookings and 90.2% of Resort Hotel bookings. The percentage of bookings with children only is higher in Resort Hotels (8.4%) than in City Hotels (6.4%). This suggests that Resort Hotels attract a slightly higher proportion of guests travelling with children.
 
-Overall, the results show that most hotel bookings are made by adults travelling without children or babies. Resort Hotels have a slightly higher percentage of guests travelling with children. This may suggest that Resort Hotels are more popular with families.
+We also compare the cancellation rates of adults-only bookings and bookings with children or babies. As shown in Figure 5, the cancellation rate for adults-only bookings is 42.3% in City Hotels, compared with 34.5% for bookings with children or babies. However, the pattern is different in Resort Hotels. The cancellation rate is 26.9% for adults-only bookings and 35.6% for bookings with children or babies.
+
+Overall, the results show that guest composition differs slightly between City Hotels and Resort Hotels. More importantly, the relationship between guest type and cancellation rate is different across the two hotel types. Adults-only bookings have a higher cancellation rate in City Hotels, while bookings with children or babies have a higher cancellation rate in Resort Hotels. This suggests that cancellation behaviour may vary depending on both guest composition and hotel type.
 
 -3.4 Customer Parking Requirements
 ```{r, echo=FALSE}
@@ -252,7 +302,7 @@ ggplot(parking_by_hotel, aes(x = hotel,
                y = total_parking)) +
 geom_col() +
 labs(
-        title = "Figure4:Total Car Parking Spaces Required by Hotel Type",
+        title = "Figure6: Total Car Parking Spaces Required by Hotel Type",
         x = "Hotel Type",
         y = "Total Parking Spaces"
 )
@@ -274,7 +324,7 @@ ggplot(parking_by_month, aes(x = arrival_date_month,
 geom_line() +
 geom_point() +
 labs(
-        title = "Figure5:Monthly Car Parking Demand from 2015 to 2017",
+        title = "Figure7: Monthly Car Parking Demand from 2015 to 2017",
         x = "Month",
         y = "Total Parking Spaces",
         colour = "Year"
@@ -283,18 +333,127 @@ labs(
 
 In this part, we investigate the demand for car parking spaces at City Hotels and Resort Hotels. We use a bar chart to compare the total parking spaces required by the two hotel types. We also use a line chart to show how parking demand changes across different months and years.
 
-As shown in Figure 4, Resort Hotels require around 4,750 parking spaces, while City Hotels require around 1,950. This shows that the total parking demand for Resort Hotels is much higher than for City Hotels.
+As shown in Figure 6, Resort Hotels require around 4,750 parking spaces, while City Hotels require around 1,950. This shows that the total parking demand for Resort Hotels is much higher than for City Hotels.
 
-Figure 5 shows the monthly changes in parking demand from 2015 to 2017. In 2016, parking demand reaches its highest point in August, with around 450 spaces requested. In 2015, the highest demand is in October, while in 2017, it is in April. We can also see that parking demand changes across different months and years.
+Figure 7 shows the monthly changes in parking demand from 2015 to 2017. In 2016, parking demand reaches its highest point in August, with around 450 spaces requested. In 2015, the highest demand is in October, while in 2017, it is in April. We can also see that parking demand changes across different months and years.
 
 Overall, the results show that Resort Hotels have a higher total demand for parking spaces. There are also differences in monthly parking demand between different years. These results may help hotels understand their customers' parking needs and prepare enough parking spaces.
 
 -3.5 Discussion and Conclusion
-Overall, our analysis shows that City Hotels and Resort Hotels have some differences in booking patterns and customer characteristics. August has the highest number of reservations, while January has the lowest. City Hotels generally have higher ADR values, while Resort Hotels have more guests travelling with children and a higher demand for parking spaces.
+```{r}
+regression_data <- hotel_data %>%
+  mutate(
+    month_number = match(
+      as.character(arrival_date_month),
+      month.name
+    ),
 
-However, our investigation also has some limitations. We only focused on four factors, and other factors such as booking cancellations and length of stay were not included. Also, our analysis shows patterns in the data but cannot prove that these factors directly affect hotel booking demand. The parking data for different years also cover different months, which makes comparisons more difficult.
+    arrival_date = as.Date(
+      sprintf(
+        "%04d-%02d-%02d",
+        arrival_date_year,
+        month_number,
+        arrival_date_day_of_month
+      )
+    ),
 
-Despite these limitations, this project has helped us understand the differences between City Hotels and Resort Hotels. It also shows that seasonal patterns, room prices, guest groups and parking requirements are useful factors to consider when studying hotel booking demand.
+    family_booking = if_else(
+      coalesce(children, 0) +
+        coalesce(babies, 0) > 0,
+      1, 0
+    ),
+
+    parking_requested = if_else(
+      coalesce(required_car_parking_spaces, 0) > 0,
+      1, 0
+    )
+  ) %>%
+  filter(!is.na(arrival_date)) %>%
+  group_by(
+    hotel,
+    arrival_date,
+    arrival_date_year,
+    arrival_date_month
+  ) %>%
+  summarise(
+    daily_bookings = n(),
+
+    avg_adr = mean(
+      adr[!is.na(adr) & adr > 0]
+    ),
+
+    family_share = mean(family_booking),
+
+    parking_share = mean(parking_requested),
+
+    .groups = "drop"
+  ) %>%
+  filter(is.finite(avg_adr)) %>%
+  mutate(
+    month = factor(
+      arrival_date_month,
+      levels = month.name
+    ),
+
+    year = factor(arrival_date_year),
+
+    weekday = factor(weekdays(arrival_date))
+  )
+
+booking_model <- lm(
+  daily_bookings ~ hotel +
+    month +
+    year +
+    weekday +
+    avg_adr +
+    family_share +
+    parking_share,
+  data = regression_data
+)
+
+summary(booking_model)
+
+coef(summary(booking_model))
+
+confint(booking_model)
+
+regression_data$predicted_bookings <-
+  fitted(booking_model)
+
+ggplot(
+  regression_data,
+  aes(
+    x = daily_bookings,
+    y = predicted_bookings
+  )
+) +
+  geom_point(
+    alpha = 0.4,
+    colour = "steelblue"
+  ) +
+  geom_abline(
+    intercept = 0,
+    slope = 1,
+    linetype = "dashed",
+    colour = "red"
+  ) +
+  labs(
+    title = "Figure6: Actual vs Predicted Daily Hotel Bookings",
+    x = "Actual daily bookings",
+    y = "Predicted daily bookings"
+  ) +
+  theme_minimal()
+```
+
+This project analysed hotel booking demand from different perspectives, including reservation trends, ADR, guest composition and car parking demand.
+
+The results show that hotel bookings have clear seasonal patterns, with both cancelled and non-cancelled reservations changing across different months. The ADR analysis also shows that Resort Hotels have a wider price distribution than City Hotels. In addition, guest composition is mainly made up of adults, while cancellation rates differ between guest groups and hotel types.
+
+For car parking demand, Resort Hotels require considerably more parking spaces than City Hotels. Parking demand also changes throughout the year, with 2016 showing the highest demand.
+
+The linear regression model was used to investigate the factors associated with daily bookings. The model achieved an R-squared value of 0.4729, meaning that it explains approximately 47.29% of the variation in daily bookings. ADR has a positive relationship with daily bookings, while family share and parking share have negative relationships when other variables are controlled.
+
+Overall, this project shows that hotel demand is influenced by several factors, including seasonality, pricing, guest composition and hotel type. However, the regression model cannot explain all changes in booking demand, suggesting that other factors may also be important.
 
 
 
