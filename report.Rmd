@@ -438,7 +438,7 @@ ggplot(
     colour = "red"
   ) +
   labs(
-    title = "Figure6: Actual vs Predicted Daily Hotel Bookings",
+    title = "Figure8: Actual vs Predicted Daily Hotel Bookings",
     x = "Actual daily bookings",
     y = "Predicted daily bookings"
   ) +
