@@ -161,8 +161,10 @@ hotel_clean <- hotel_data %>%
 ggplot(hotel_clean, aes(x = adr)) +
 geom_histogram(
 	binwidth = 30,
-	boundary = 0
-) +
+	boundary = 0,
+	fill = "skyblue",
+	color = "white"
+)+
 xlim(0,400) +
 facet_wrap(~hotel) +
 labs(
