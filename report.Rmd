@@ -171,7 +171,14 @@ labs(
 	title = "Figure3: Distribution of ADR in City Hotels and Resort Hotels", 
 	x = "ADR", 
 	y = "reservation frequency"
-)
+)+ 
+  geom_text(
+    stat = "bin",
+    aes(label = after_stat(count)),
+    binwidth = 30,
+    vjust = -0.5,
+    size = 3
+  )
 ```
 
 In this part, we look at the relationship between ADR and the number of reservations for City Hotels and Resort Hotels. We use histograms to compare the distribution of ADR in the two types of hotels.
